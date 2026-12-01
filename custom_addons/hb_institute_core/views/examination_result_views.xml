@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Examination Results List -->
+    <record id="view_examination_result_list" model="ir.ui.view">
+        <field name="name">examination.result.list</field>
+        <field name="model">examination.result</field>
+        <field name="arch" type="xml">
+            <list string="Examination Results">
+                <field name="examination_id"/>
+                <field name="student_id"/>
+                <field name="attempt_datetime"/>
+                <field name="course_id"/>
+                <field name="batch_id"/>
+                <field name="marks_obtained"/>
+                <field name="maximum_marks"/>
+                <field name="percentage"/>
+                <field name="result_status" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Examination Result Form -->
+    <record id="view_examination_result_form" model="ir.ui.view">
+        <field name="name">examination.result.form</field>
+        <field name="model">examination.result</field>
+        <field name="arch" type="xml">
+            <form string="Examination Result">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="student_id"/>
+                            
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Examination Details">
+                            <field name="examination_id"/>
+                            <field name="attempt_datetime"/>
+                            <field name="course_id" readonly="1"/>
+                            <field name="batch_id" readonly="1"/>
+                        </group>
+
+                        <group string="Marks">
+                            <field name="marks_obtained"/>
+                            <field name="maximum_marks"/>
+                            <field name="passing_marks"/>
+                        </group>
+                    </group>
+
+                    <group string="Calculated Result">
+                        <field name="percentage" readonly="1"/>
+                        <field name="result_status"
+                               widget="badge"
+                               readonly="1"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Remarks">
+                            <field name="remarks"
+                                   placeholder="Add remarks about student performance..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Examination Results Action -->
+    <record id="action_examination_result"
+            model="ir.actions.act_window">
+        <field name="name">Examination Results</field>
+        <field name="res_model">examination.result</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Examination Results Menu -->
+    <menuitem id="menu_examination_result"
+              name="Examination Results"
+              parent="menu_hb_institute_root"
+              action="action_examination_result"
+              sequence="53"/>
+
+</odoo>

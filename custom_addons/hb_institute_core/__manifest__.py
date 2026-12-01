@@ -33,6 +33,7 @@
         "views/attendance_summary_views.xml",
         "views/assignment_views.xml",
         "views/examination_views.xml",
+        "views/examination_result_views.xml",
         "data/certificate_sequence.xml",
         "reports/certificate_paperformat.xml",
         "views/certificate_views.xml",

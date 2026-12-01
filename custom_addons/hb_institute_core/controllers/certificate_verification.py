@@ -10,20 +10,20 @@ class CertificateVerificationController(http.Controller):
         sitemap=False
     )
     def verify_certificate(self, token, **kwargs):
-        certficate = request.env['certificate'].sudo().search(
-            [("verificate_token","=",token)],
-            limit=1
+        certificate = request.env["certificate"].sudo().search(
+            [("verification_token", "=", token)],
+            limit=1,
         )
 
         values = {
-            "certificate":certficate,
+            "certificate":certificate,
             "verification_result":"not_found"
         }
 
-        if certficate:
-            if certficate.status == "issued":
+        if certificate:
+            if certificate.status == "issued":
                 values["verification_result"] = "valid"
-            elif certficate.status == "revoked":
+            elif certificate.status == "revoked":
                 values['verification_result'] = "revoked"
             else:
                 # Draft certificates are not disclosed publicly.
