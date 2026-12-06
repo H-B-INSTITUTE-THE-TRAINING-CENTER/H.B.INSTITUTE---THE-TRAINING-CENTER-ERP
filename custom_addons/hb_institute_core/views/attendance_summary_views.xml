@@ -16,16 +16,20 @@
                             invisible="report_type != 'daily'"
                             required="report_type == 'daily'" />
 
+                        <field name="student_id"
+                            invisible="report_type != 'student'"
+                            required="report_type == 'student'" />
+
                         <field name="attendance_date"
                             invisible="report_type != 'daily'"
                             required="report_type == 'daily'" />
 
                         <field name="date_from"
-                            invisible="report_type != 'range'"
+                            invisible="report_type not in ['range', 'student']"
                             required="report_type == 'range'" />
 
                         <field name="date_to"
-                            invisible="report_type != 'range'"
+                            invisible="report_type not in ['range', 'student']"
                             required="report_type == 'range'" />
                     </group>
 
@@ -40,6 +44,7 @@
                         <group>
                             <field name="late_count" readonly="1" />
                             <field name="cancelled_count" readonly="1" />
+                            <field name="unmarked_count" readonly="1" />
                         </group>
                     </group>
 
@@ -63,20 +68,16 @@
         </field>
     </record>
 
-    <!-- Attendance Summary Window Action -->
-    <record id="action_attendance_summary_wizard" model="ir.actions.act_window">
-        <field name="name">Attendance Summary</field>
-        <field name="res_model">attendance.summary.wizard</field>
-        <field name="view_mode">form</field>
-        <field name="view_id" ref="view_attendance_summary_wizard_form" />
-        <field name="target">new</field>
-    </record>
-
     <!-- Attendance Summary Menu -->
     <menuitem id="menu_attendance_summary"
         name="Attendance Summary"
         parent="menu_attendance"
         action="action_attendance_summary_wizard"
         sequence="20" />
+
+    <!-- The summary wizard is launched from the combined attendance report. -->
+    <record id="menu_attendance_summary" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
 
 </odoo>

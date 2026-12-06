@@ -40,6 +40,7 @@
         "reports/certificate_report.xml",
         "report/certificate_templates.xml",
         "report/certificate_verification_templates.xml",
+        "views/class_schedule_views.xml",
     ],
     "installable": True,
     "application": True,

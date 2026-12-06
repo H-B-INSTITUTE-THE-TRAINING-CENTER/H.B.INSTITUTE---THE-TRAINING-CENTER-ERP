@@ -98,6 +98,22 @@
 
                         </page>
 
+                        <page string="Timetable">
+                            <field name="class_schedule_ids" context="{'default_batch_id': id}">
+                                <list editable="bottom"
+                                      decoration-success="status == 'completed'"
+                                      decoration-danger="status == 'cancelled'">
+                                    <field name="name"/>
+                                    <field name="schedule_date"/>
+                                    <field name="start_time_option"/>
+                                    <field name="end_time_option"/>
+                                    <field name="trainer"/>
+                                    <field name="classroom"/>
+                                    <field name="status"/>
+                                </list>
+                            </field>
+                        </page>
+
                         <page string="Notes">
 
                             <field name="notes" />

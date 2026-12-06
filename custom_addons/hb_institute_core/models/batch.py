@@ -75,6 +75,12 @@ class Batch(models.Model):
         string = "Enrollments"
     )
 
+    class_schedule_ids = fields.One2many(
+        "class.schedule",
+        "batch_id",
+        string="Class Timetable",
+    )
+
     enrolled_count = fields.Integer(
         string = "Enrolled Students",
         compute = "_compute_enrollment_stats",

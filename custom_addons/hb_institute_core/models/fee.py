@@ -4,13 +4,10 @@ class Fee(models.Model):
     _name = "fee"
     _description = "Student Fee"
 
-    _sql_constraints = [
-        (
-            "unique_enrollment_fee",
-            "unique(enrollment_id)",
-            "A fee record already exists for this enrollment."
-        )
-    ]
+    _unique_enrollment_fee = models.Constraint(
+        "UNIQUE(enrollment_id)",
+        "A fee record already exists for this enrollment."
+    )
 
     name = fields.Char(
         string="Fee Reference",

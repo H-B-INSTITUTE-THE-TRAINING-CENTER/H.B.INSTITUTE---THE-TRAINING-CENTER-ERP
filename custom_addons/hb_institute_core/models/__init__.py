@@ -11,3 +11,4 @@ from . import assignment_submission
 from . import examination
 from . import certificate
 from . import examination_result
+from . import class_schedule

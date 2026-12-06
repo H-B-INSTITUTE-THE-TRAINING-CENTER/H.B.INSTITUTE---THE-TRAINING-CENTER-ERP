@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-class AttendanceSummaryWizard(models.Model):
+class AttendanceSummaryWizard(models.TransientModel):
     _name = "attendance.summary.wizard"
     _description = "Attendance Summary Wizard"
 
@@ -8,6 +8,7 @@ class AttendanceSummaryWizard(models.Model):
         [
             ("daily","Batch-wise Daily Attendance"),
             ("range","Date-range Attendance Summary"),
+            ("student", "Student-wise Attendance"),
         ],
         string="Report Type",
         required=True,
@@ -17,6 +18,11 @@ class AttendanceSummaryWizard(models.Model):
     batch_id = fields.Many2one(
         "batch",
         string="Batch"
+    )
+
+    student_id = fields.Many2one(
+        "student",
+        string="Student",
     )
 
     attendance_date = fields.Date(
@@ -48,6 +54,10 @@ class AttendanceSummaryWizard(models.Model):
         string="Cancelled",
         compute = "_compute_summary"
     )
+    unmarked_count = fields.Integer(
+        string="Not Marked",
+        compute="_compute_summary",
+    )
 
     attendance_percentage = fields.Float(
         string = "Attendance Percentage",
@@ -56,7 +66,7 @@ class AttendanceSummaryWizard(models.Model):
     )
     
     attendance_percentage_display = fields.Char(
-        string="Attendance Percentage",
+        string="Attendance Rate Display",
         compute="_compute_attendance_percentage_display"
     )
 
@@ -67,7 +77,7 @@ class AttendanceSummaryWizard(models.Model):
                 f"{wizard.attendance_percentage:.2f}%"
             )
         
-    @api.depends("report_type","batch_id","attendance_date","date_from","date_to")
+    @api.depends("report_type", "batch_id", "student_id", "attendance_date", "date_from", "date_to")
     def _compute_summary(self):
         Attendance = self.env['attendance']
         for wizard in self:
@@ -75,6 +85,7 @@ class AttendanceSummaryWizard(models.Model):
             wizard.absent_count = 0
             wizard.late_count = 0
             wizard.cancelled_count = 0
+            wizard.unmarked_count = 0
             wizard.attendance_percentage = 0.0
 
             domain = []
@@ -94,6 +105,14 @@ class AttendanceSummaryWizard(models.Model):
                     ("attendance_date",">=",wizard.date_from),
                     ("attendance_date","<=",wizard.date_to)
                 ]
+            elif wizard.report_type == "student":
+                if not wizard.student_id:
+                    continue
+                domain.append(("student_id", "=", wizard.student_id.id))
+                if wizard.date_from:
+                    domain.append(("attendance_date", ">=", wizard.date_from))
+                if wizard.date_to:
+                    domain.append(("attendance_date", "<=", wizard.date_to))
             
             records = Attendance.search(domain)
 
@@ -101,6 +120,7 @@ class AttendanceSummaryWizard(models.Model):
             wizard.absent_count = len(records.filtered(lambda r: r.status == "absent"))
             wizard.late_count = len(records.filtered(lambda r: r.status == "late"))
             wizard.cancelled_count = len(records.filtered(lambda r: r.status == "cancelled"))
+            wizard.unmarked_count = len(records.filtered(lambda r: r.status == "unmarked"))
 
             eligible_count = (
                 wizard.present_count + wizard.absent_count + wizard.late_count
@@ -139,7 +159,6 @@ class AttendanceSummaryWizard(models.Model):
                         "sticky": False,
                     },
                 }
-
             if self.date_from > self.date_to:
                 return {
                     "type": "ir.actions.client",
@@ -152,19 +171,68 @@ class AttendanceSummaryWizard(models.Model):
                     },
                 }
 
-        return {
-            "type": "ir.actions.client",
-            "tag": "display_notification",
-            "params": {
-                "title": "Attendance Summary",
-                "message": (
-                    f"Present: {self.present_count}, "
-                    f"Absent: {self.absent_count}, "
-                    f"Late: {self.late_count}, "
-                    f"Cancelled: {self.cancelled_count}, "
-                    f"Attendance: {self.attendance_percentage:.2f}%"
-                ),
-                "type": "success",
-                "sticky": True,
-            },
-        }
+        elif self.report_type == "student":
+            if not self.student_id:
+                return {
+                    "type": "ir.actions.client",
+                    "tag": "display_notification",
+                    "params": {
+                        "title": "Missing Information",
+                        "message": "Please select a student.",
+                        "type": "warning",
+                        "sticky": False,
+                    },
+                }
+            if bool(self.date_from) != bool(self.date_to):
+                return {
+                    "type": "ir.actions.client",
+                    "tag": "display_notification",
+                    "params": {
+                        "title": "Missing Information",
+                        "message": "Select both dates or leave both empty for all attendance records.",
+                        "type": "warning",
+                        "sticky": False,
+                    },
+                }
+            if self.date_from and self.date_to and self.date_from > self.date_to:
+                return {
+                    "type": "ir.actions.client",
+                    "tag": "display_notification",
+                    "params": {
+                        "title": "Invalid Date Range",
+                        "message": "The start date must not be after the end date.",
+                        "type": "warning",
+                        "sticky": False,
+                    },
+                }
+
+        domain = []
+        if self.report_type == "daily":
+            domain.extend([
+                ("batch_id", "=", self.batch_id.id),
+                ("attendance_date", "=", self.attendance_date),
+            ])
+        elif self.report_type == "range":
+            domain.extend([
+                ("attendance_date", ">=", self.date_from),
+                ("attendance_date", "<=", self.date_to),
+            ])
+        else:
+            domain.append(("student_id", "=", self.student_id.id))
+            if self.date_from:
+                domain.append(("attendance_date", ">=", self.date_from))
+            if self.date_to:
+                domain.append(("attendance_date", "<=", self.date_to))
+
+        action_xmlid = (
+            "hb_institute_core.action_attendance_student_report"
+            if self.report_type == "student"
+            else "hb_institute_core.action_attendance"
+        )
+        action = self.env.ref(action_xmlid).read()[0]
+        action["domain"] = domain
+        action["context"] = {**self.env.context}
+        if self.report_type != "student":
+            action["context"]["search_default_group_by_batch"] = 1
+        action["target"] = "current"
+        return action

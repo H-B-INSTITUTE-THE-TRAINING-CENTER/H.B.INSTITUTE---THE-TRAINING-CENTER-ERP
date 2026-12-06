@@ -6,13 +6,10 @@ class Enrollment(models.Model):
     _description = "Student Enrollment"
     _order = "admission_date desc, id desc"
     _rec_name = "admission_number"
-    _sql_constraints = [
-        (
-            "unique_admission_number",
-            "unique(admission_number)",
-            "Admission Number must be unique."
-        )
-    ]
+    _admission_number_unique = models.Constraint(
+        "UNIQUE(admission_number)",
+        "Admission Number must be unique."
+    )
 
     admission_number = fields.Char(
         string = "Admission Number",

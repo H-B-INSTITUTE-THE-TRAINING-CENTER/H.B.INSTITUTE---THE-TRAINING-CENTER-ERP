@@ -1,20 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <record id="action_attendance_summary_wizard" model="ir.actions.act_window">
+        <field name="name">Attendance Summary</field>
+        <field name="res_model">attendance.summary.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
     <!-- Attendance List View -->
     <record id="view_attendance_list" model="ir.ui.view">
         <field name="name">attendance.list</field>
         <field name="model">attendance</field>
         <field name="arch" type="xml">
-            <list string="Attendance Report"
+            <list string="Attendance Management"
+                editable="bottom"
                 decoration-success="status == 'present'"
                 decoration-danger="status == 'absent'"
                 decoration-warning="status == 'late'"
-                decoration-muted="status == 'cancelled'">
+                decoration-muted="status in ['cancelled', 'unmarked']">
+                <header>
+                    <button name="%(hb_institute_core.action_attendance_summary_wizard)d"
+                            type="action"
+                            string="Attendance Summary"
+                            class="btn-primary"/>
+                </header>
                 <field name="attendance_date" />
+                <field name="class_schedule_id" optional="hide"/>
                 <field name="batch_id" />
                 <field name="student_id" />
-                <field name="status" widget="badge" />
+                <field name="status" />
                 <field name="remarks" optional="hide" />
             </list>
         </field>
@@ -33,9 +48,14 @@
 
                     <group>
                         <group string="Attendance Details">
-                            <field name="student_id" />
-                            <field name="batch_id" />
-                            <field name="attendance_date" />
+                            <field name="batch_id"
+                                   readonly="class_schedule_id" />
+                            <field name="class_schedule_id"
+                                   domain="[('batch_id', '=', batch_id)]" />
+                            <field name="student_id"
+                                   readonly="class_schedule_id" />
+                            <field name="attendance_date"
+                                   readonly="class_schedule_id" />
                         </group>
 
                         <group string="Attendance Status">
@@ -78,25 +98,42 @@
                     string="Cancelled"
                     domain="[('status', '=', 'cancelled')]" />
 
+                <filter name="filter_unmarked"
+                    string="Not Marked"
+                    domain="[('status', '=', 'unmarked')]" />
+
                 <separator />
-
-                <!-- <filter name="filter_today"
-                    string="Today"
-                    domain="[('attendance_date', '=', context_today().strftime('%Y-%m-%d'))]" /> -->
-
+                <filter name="filter_today" string="Today"
+                    domain="[('attendance_date', '=', context_today().strftime('%Y-%m-%d'))]" />
+                <filter name="group_by_batch" string="Batch"
+                    context="{'group_by': 'batch_id'}" />
+                <filter name="group_by_class_schedule" string="Class Session"
+                    context="{'group_by': 'class_schedule_id'}" />
+                <filter name="group_by_student" string="Student"
+                    context="{'group_by': 'student_id'}" />
+                <filter name="group_by_date" string="Date"
+                    context="{'group_by': 'attendance_date'}" />
+                <filter name="group_by_status" string="Status"
+                    context="{'group_by': 'status'}" />
 
             </search>
         </field>
     </record>
 
 
-    <record id="view_attendance_pivot" model="ir.ui.view">
-        <field name="name">attendance.pivot</field>
+    <!--
+        Use a new view id to discard any browser-saved pivot measure selection
+        from the earlier report view. Old saved selections can refer to fields
+        that are no longer part of the view and crash PivotModel on load.
+    -->
+    <record id="view_attendance_pivot_v2" model="ir.ui.view">
+        <field name="name">attendance.pivot.v2</field>
         <field name="model">attendance</field>
         <field name="arch" type="xml">
             <pivot string="Batch-wise Attendance Summary">
                 <field name="batch_id" type="row" />
                 <field name="status" type="col" />
+                <field name="attendance_count" type="measure" />
             </pivot>
         </field>
     </record>
@@ -107,9 +144,35 @@
         <field name="model">attendance</field>
         <field name="arch" type="xml">
             <graph string="Attendance by Batch and Status"
-                type="bar">
+                type="bar" stacked="True">
                 <field name="batch_id" />
                 <field name="status" />
+                <field name="attendance_count" type="measure" />
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_attendance_student_pivot" model="ir.ui.view">
+        <field name="name">attendance.student.pivot</field>
+        <field name="model">attendance</field>
+        <field name="arch" type="xml">
+            <pivot string="Student-wise Attendance Report">
+                <field name="student_id" type="row" />
+                <field name="attendance_date" interval="month" type="row" />
+                <field name="status" type="col" />
+                <field name="attendance_count" type="measure" />
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_attendance_student_graph" model="ir.ui.view">
+        <field name="name">attendance.student.graph</field>
+        <field name="model">attendance</field>
+        <field name="arch" type="xml">
+            <graph string="Student Attendance by Status" type="bar" stacked="True">
+                <field name="student_id" />
+                <field name="status" />
+                <field name="attendance_count" type="measure" />
             </graph>
         </field>
     </record>
@@ -117,9 +180,9 @@
 
     <!-- Attendance Window Action -->
     <record id="action_attendance" model="ir.actions.act_window">
-        <field name="name">Attendance</field>
+        <field name="name">Attendance &amp; Reports</field>
         <field name="res_model">attendance</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,pivot,graph,form</field>
         <field name="search_view_id" ref="view_attendance_search" />
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
@@ -129,6 +192,52 @@
                 Record daily student attendance by batch.
             </p>
         </field>
+    </record>
+
+    <!-- Bind the report views explicitly so the action always opens the fresh,
+         valid pivot architecture instead of an older implicit view. -->
+    <record id="action_attendance_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1" />
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_attendance_list" />
+        <field name="act_window_id" ref="action_attendance" />
+    </record>
+    <record id="action_attendance_view_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2" />
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_attendance_pivot_v2" />
+        <field name="act_window_id" ref="action_attendance" />
+    </record>
+    <record id="action_attendance_view_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3" />
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_attendance_graph" />
+        <field name="act_window_id" ref="action_attendance" />
+    </record>
+    <record id="action_attendance_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="4" />
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_attendance_form" />
+        <field name="act_window_id" ref="action_attendance" />
+    </record>
+
+    <record id="action_attendance_student_report" model="ir.actions.act_window">
+        <field name="name">Student-wise Attendance Report</field>
+        <field name="res_model">attendance</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="search_view_id" ref="view_attendance_search" />
+    </record>
+    <record id="action_attendance_student_view_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1" />
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_attendance_student_pivot" />
+        <field name="act_window_id" ref="action_attendance_student_report" />
+    </record>
+    <record id="action_attendance_student_view_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2" />
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_attendance_student_graph" />
+        <field name="act_window_id" ref="action_attendance_student_report" />
     </record>
 
     <!-- Attendance Menu -->
@@ -141,27 +250,20 @@
     />
 
 
-    <!-- Batch-wise Attendance Report Action -->
-    <record id="action_attendance_batch_report"
-        model="ir.actions.act_window">
-        <field name="name">Attendance Report</field>
-        <field name="res_model">attendance</field>
-        <field name="view_mode">list,form</field>
-        <field name="search_view_id"
-            ref="view_attendance_search" />
-        <field name="context">
-            {'search_default_group_by_batch': 1}
-        </field>
-    </record>
-
-    <!-- Batch-wise Attendance Report Menu -->
-    <menuitem
-        id="menu_attendance_batch_report"
+    <!-- Retain and hide the old report menu; reporting lives in the main action. -->
+    <menuitem id="menu_attendance_batch_report"
         name="Attendance Report"
         parent="menu_attendance"
-        action="action_attendance_batch_report"
-        sequence="10"
-    />
+        action="action_attendance"
+        sequence="10" />
+    <menuitem id="menu_attendance_student_report"
+        name="Student-wise Report"
+        parent="menu_attendance"
+        action="action_attendance_student_report"
+        sequence="15" />
+    <record id="menu_attendance_batch_report" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
 
 
 </odoo>

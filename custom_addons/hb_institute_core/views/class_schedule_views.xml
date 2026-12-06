@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Class Schedule List View -->
+    <record id="view_class_schedule_list" model="ir.ui.view">
+        <field name="name">class.schedule.list</field>
+        <field name="model">class.schedule</field>
+        <field name="arch" type="xml">
+            <list string="Class Schedules"
+                  decoration-success="status == 'completed'"
+                  decoration-danger="status == 'cancelled'">
+
+                <field name="name"/>
+                <field name="batch_id"/>
+                <field name="course_id"/>
+                <field name="schedule_date"/>
+                <field name="start_time_option"/>
+                <field name="end_time_option"/>
+                <field name="trainer"/>
+                <field name="classroom"/>
+                <field name="attendance_progress" optional="show"/>
+                <field name="status" widget="badge"/>
+
+            </list>
+        </field>
+    </record>
+
+    <record id="view_class_schedule_search" model="ir.ui.view">
+        <field name="name">class.schedule.search</field>
+        <field name="model">class.schedule</field>
+        <field name="arch" type="xml">
+            <search string="Search Timetable">
+                <field name="name"/>
+                <field name="batch_id"/>
+                <field name="course_id"/>
+                <field name="trainer"/>
+                <field name="classroom"/>
+                <filter name="today" string="Today"
+                        domain="[('schedule_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="scheduled" string="Scheduled"
+                        domain="[('status', '=', 'scheduled')]"/>
+                <filter name="completed" string="Completed"
+                        domain="[('status', '=', 'completed')]"/>
+                <filter name="cancelled" string="Cancelled"
+                        domain="[('status', '=', 'cancelled')]"/>
+                <separator/>
+                <filter name="group_batch" string="Batch" context="{'group_by': 'batch_id'}"/>
+                <filter name="group_trainer" string="Trainer" context="{'group_by': 'trainer'}"/>
+                <filter name="group_classroom" string="Classroom" context="{'group_by': 'classroom'}"/>
+                <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                <filter name="group_date" string="Date" context="{'group_by': 'schedule_date'}"/>
+            </search>
+        </field>
+    </record>
+
+
+    <!-- Class Schedule Form View -->
+    <record id="view_class_schedule_form" model="ir.ui.view">
+        <field name="name">class.schedule.form</field>
+        <field name="model">class.schedule</field>
+        <field name="arch" type="xml">
+            <form string="Class Schedule">
+
+                <header>
+                    <button name="action_open_attendance"
+                            type="object"
+                            string="Take Attendance"
+                            class="btn-primary"
+                            invisible="status == 'cancelled'"/>
+                    <button name="action_mark_completed"
+                            type="object"
+                            string="Mark Completed"
+                            class="btn-primary"
+                            invisible="status != 'scheduled'"/>
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel Class"
+                            invisible="status != 'scheduled'"/>
+                    <field name="status"
+                           widget="statusbar"
+                           statusbar_visible="scheduled,completed,cancelled"/>
+                </header>
+
+                <sheet>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name"
+                                   placeholder="Enter Class Name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Batch Information">
+                            <field name="batch_id"/>
+                            <field name="course_id" readonly="1"/>
+                        </group>
+
+                        <group string="Schedule Information">
+                            <field name="schedule_date"/>
+                            <field name="start_time_option"/>
+                            <field name="end_time_option"/>
+                            <field name="schedule_timezone"/>
+                        </group>
+                    </group>
+
+                    <group string="Assignment">
+                        <group>
+                            <field name="trainer"/>
+                        </group>
+                        <group>
+                            <field name="classroom"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Attendance">
+                            <group>
+                                <field name="attendance_progress" readonly="1"/>
+                                <field name="attendance_marked" readonly="1"/>
+                                <field name="attendance_total" readonly="1"/>
+                            </group>
+                            <field name="attendance_ids" readonly="status == 'cancelled'">
+                                <list editable="bottom" create="false" delete="false"
+                                      decoration-success="status == 'present'"
+                                      decoration-warning="status in ['late', 'unmarked']"
+                                      decoration-danger="status == 'absent'">
+                                    <field name="student_id" readonly="1"/>
+                                    <field name="status"/>
+                                    <field name="remarks" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes">
+                            <field name="notes"
+                                   placeholder="Additional class information..."/>
+                        </page>
+                    </notebook>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+
+    <!-- Class Schedule Calendar View -->
+    <record id="view_class_schedule_calendar" model="ir.ui.view">
+        <field name="name">class.schedule.calendar</field>
+        <field name="model">class.schedule</field>
+        <field name="arch" type="xml">
+            <calendar string="Class Timetable"
+                    date_start="start_datetime"
+                    date_stop="end_datetime"
+                    color="status"
+                    mode="week"
+                    scales="day,week,month"
+                    event_open_popup="true"
+                    quick_create="false">
+
+                <field name="name"/>
+                <field name="start_datetime"/>
+                <field name="end_datetime"/>
+                <field name="batch_id"/>
+                <field name="course_id"/>
+                <field name="start_time_option"/>
+                <field name="end_time_option"/>
+                <field name="trainer"/>
+                <field name="classroom"/>
+                <field name="attendance_progress"/>
+                <field name="status"/>
+
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Class Schedule Window Action -->
+    <record id="action_class_schedule" model="ir.actions.act_window">
+        <field name="name">Class Schedules</field>
+        <field name="res_model">class.schedule</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="search_view_id" ref="view_class_schedule_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first class schedule!
+            </p>
+        </field>
+    </record>
+
+    <record id="action_class_schedule_view_calendar" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="view_class_schedule_calendar"/>
+        <field name="act_window_id" ref="action_class_schedule"/>
+    </record>
+    <record id="action_class_schedule_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_class_schedule_list"/>
+        <field name="act_window_id" ref="action_class_schedule"/>
+    </record>
+    <record id="action_class_schedule_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_class_schedule_form"/>
+        <field name="act_window_id" ref="action_class_schedule"/>
+    </record>
+
+    <!-- Class Schedule Menu -->
+    <menuitem
+        id="menu_class_schedule"
+        name="Class Schedules"
+        parent="menu_hb_institute_root"
+        action="action_class_schedule"
+        sequence="40"
+    />
+
+</odoo>
