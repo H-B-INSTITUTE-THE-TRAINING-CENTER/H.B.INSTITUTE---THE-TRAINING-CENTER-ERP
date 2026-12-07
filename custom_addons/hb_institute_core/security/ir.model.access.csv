@@ -13,3 +13,7 @@ access_examination_user,examination user,model_examination,base.group_user,1,1,1
 access_certificate_user,certificate user,model_certificate,base.group_user,1,1,1,1
 access_examination_result_user,examination result user,model_examination_result,base.group_user,1,1,1,1
 access_class_schedule_user,class.schedule user,model_class_schedule,base.group_user,1,1,1,1
+access_institute_trainer_user,institute trainer user,model_institute_trainer,base.group_user,1,1,1,1
+access_institute_staff_user,institute staff user,model_institute_staff,base.group_user,1,1,1,1
+access_trainer_availability_user,trainer availability user,model_trainer_availability,base.group_user,1,1,1,1
+access_trainer_attendance_user,trainer attendance user,model_trainer_attendance,base.group_user,1,1,1,1

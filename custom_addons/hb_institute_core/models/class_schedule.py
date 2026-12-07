@@ -121,9 +121,8 @@ class ClassSchedule(models.Model):
 
     # Trainer & Classroom
 
-    trainer = fields.Char(
-        string="Trainer"
-    )
+    trainer = fields.Char(string="Legacy Trainer Name", copy=False)
+    trainer_id = fields.Many2one("institute.trainer", string="Trainer", ondelete="restrict")
 
     classroom = fields.Char(
         string="Classroom"
@@ -302,7 +301,7 @@ class ClassSchedule(models.Model):
             if record.batch_id.end_date and record.schedule_date > record.batch_id.end_date:
                 raise ValidationError("Class date cannot be after the batch end date.")
     
-    @api.constrains("batch_id","schedule_date","start_time","end_time","trainer", "classroom", "status", "active")
+    @api.constrains("batch_id","schedule_date","start_time","end_time","trainer_id", "classroom", "status", "active")
     def _check_schedule_conflicts(self):
         for record in self:
 
@@ -332,10 +331,25 @@ class ClassSchedule(models.Model):
                     "during the selected time."
                 )
 
+            if record.trainer_id and record.trainer_id not in record.batch_id.trainer_ids:
+                raise ValidationError("The selected trainer must be allocated to this batch.")
+            if record.trainer_id and record.course_id not in record.trainer_id.course_ids:
+                raise ValidationError("The selected trainer must be qualified for this course.")
+            if record.trainer_id:
+                unavailable = self.env["trainer.availability"].search_count([
+                    ("trainer_id", "=", record.trainer_id.id),
+                    ("availability_date", "=", record.schedule_date),
+                    ("status", "=", "unavailable"),
+                    ("start_time", "<", record.end_time),
+                    ("end_time", ">", record.start_time),
+                ])
+                if unavailable:
+                    raise ValidationError("The selected trainer is marked unavailable during this class.")
+
             # 2. Check trainer conflict
-            if record.trainer:
+            if record.trainer_id:
                 trainer_conflict = self.search(
-                    domain + [("trainer", "=", record.trainer)],
+                    domain + [("trainer_id", "=", record.trainer_id.id)],
                     limit=1
                 )
 

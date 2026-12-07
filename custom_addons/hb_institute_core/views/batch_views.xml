@@ -107,7 +107,7 @@
                                     <field name="schedule_date"/>
                                     <field name="start_time_option"/>
                                     <field name="end_time_option"/>
-                                    <field name="trainer"/>
+                                    <field name="trainer_id"/>
                                     <field name="classroom"/>
                                     <field name="status"/>
                                 </list>

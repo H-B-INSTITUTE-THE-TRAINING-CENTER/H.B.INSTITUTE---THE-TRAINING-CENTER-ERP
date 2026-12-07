@@ -43,3 +43,5 @@ class Course(models.Model):
         "course_id",
         string = "Enrollments"
     )
+
+    trainer_ids = fields.Many2many("institute.trainer", string="Qualified Trainers")

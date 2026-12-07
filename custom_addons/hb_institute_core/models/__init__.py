@@ -12,3 +12,4 @@ from . import examination
 from . import certificate
 from . import examination_result
 from . import class_schedule
+from . import trainer_staff

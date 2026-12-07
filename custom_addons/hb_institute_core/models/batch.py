@@ -21,6 +21,8 @@ class Batch(models.Model):
         string = "Faculty"
     )
 
+    trainer_ids = fields.Many2many("institute.trainer", string="Assigned Trainers", relation="trainer_batch_rel", column1="batch_id", column2="trainer_id")
+
     start_date = fields.Date(
         string = "Start Date"
     )

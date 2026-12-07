@@ -17,9 +17,11 @@
     "license": "LGPL-3",
     "depends": [
         "base",
+        "mail",
     ],
     'data': [
         'security/ir.model.access.csv',
+        'views/trainer_staff_views.xml',
         'data/enrollment_sequence.xml',
         'views/student_views.xml',
         'views/course_views.xml',
